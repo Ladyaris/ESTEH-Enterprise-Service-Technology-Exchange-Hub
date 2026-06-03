@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodGo - Food Delivery System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+
+    /* Navbar */
+    nav { background: #e74c3c; color: white; padding: 16px 32px; display: flex; align-items: center; gap: 16px; }
+    nav h1 { font-size: 1.5rem; font-weight: 700; }
+    nav span { font-size: 0.85rem; opacity: 0.85; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0; background: white; border-bottom: 2px solid #eee; padding: 0 32px; }
+    .tab { padding: 14px 24px; cursor: pointer; font-weight: 500; color: #888; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s; }
+    .tab.active { color: #e74c3c; border-bottom-color: #e74c3c; }
+
+    /* Content */
+    .content { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .card h3 { font-size: 1.1rem; margin-bottom: 6px; }
+    .card .badge { display: inline-block; background: #fdecea; color: #e74c3c; font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; margin-bottom: 10px; }
+    .card .badge.open { background: #e8f5e9; color: #2e7d32; }
+    .card p { font-size: 0.9rem; color: #666; margin-bottom: 4px; }
+    .card .price { color: #e74c3c; font-weight: 700; font-size: 1rem; margin-top: 8px; }
+    .card button { margin-top: 12px; width: 100%; padding: 8px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    .card button:hover { background: #c0392b; }
+
+    /* Form */
+    .form-box { background: white; border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,.08); max-width: 600px; }
+    .form-box h2 { margin-bottom: 20px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; margin-top: 14px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.95rem; }
+    textarea { height: 80px; resize: vertical; }
+    .btn-primary { margin-top: 20px; padding: 12px 28px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; }
+    .btn-primary:hover { background: #c0392b; }
+
+    /* Cart */
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+    .cart-item button { background: #e74c3c; color: white; border: none; border-radius: 4px; width: 24px; height: 24px; cursor: pointer; font-size: 0.85rem; }
+    .total { font-weight: 700; font-size: 1.1rem; margin-top: 12px; text-align: right; color: #e74c3c; }
+
+    /* Order status */
+    .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+    .status-pending   { background: #fff3e0; color: #e65100; }
+    .status-confirmed { background: #e3f2fd; color: #1565c0; }
+    .status-preparing { background: #f3e5f5; color: #6a1b9a; }
+    .status-delivered { background: #e8f5e9; color: #2e7d32; }
+    .status-cancelled { background: #fce4ec; color: #b71c1c; }
+
+    /* Alert */
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+    .alert.success { background: #e8f5e9; color: #2e7d32; }
+    .alert.error   { background: #fce4ec; color: #b71c1c; }
+
+    /* Section header */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .section-header h2 { font-size: 1.3rem; }
+    .btn-refresh { padding: 8px 16px; background: #ecf0f1; border: none; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .btn-refresh:hover { background: #dde1e4; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+    .order-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 16px; }
+    .order-card h4 { margin-bottom: 8px; }
+    .order-card p { font-size: 0.88rem; color: #555; margin-bottom: 3px; }
+    .loading { text-align: center; padding: 40px; color: #aaa; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🍔 FoodGo</h1>
+  <span>Food Delivery System — IAE Midterm Project</span>
+</nav>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPage('restaurants')">🏪 Restoran</div>
+  <div class="tab" onclick="showPage('menus')">🍽️ Menu</div>
+  <div class="tab" onclick="showPage('order')">🛒 Pesan</div>
+  <div class="tab" onclick="showPage('orders')">📋 Pesanan Saya</div>
+</div>
+
+<div class="content">
+
+  <!-- ── RESTORAN ── -->
+  <div id="page-restaurants" class="page active">
+    <div class="section-header">
+      <h2>Daftar Restoran</h2>
+      <button class="btn-refresh" onclick="loadRestaurants()">🔄 Refresh</button>
+    </div>
+    <p style="color:#888;font-size:.88rem;margin-bottom:4px">Data dari Restaurant Service (port 3001) via API Gateway (port 3000)</p>
+    <div id="restaurants-list" class="grid"><div class="loading">Memuat data...</div></div>
+  </div>
+
+  <!-- ── MENU ── -->
+  <div id="page-menus" class="page">
+    <div class="section-header">
+      <h2>Semua Menu</h2>
+      <button class="btn-refresh" onclick="loadMenus()">🔄 Refresh</button>
+    </div>
+    <p style="color:#888;font-size:.88rem;margin-bottom:4px">Data dari Restaurant Service via API Gateway</p>
+    <div id="menus-list" class="grid"><div class="loading">Memuat data...</div></div>
+  </div>
+
+  <!-- ── ORDER ── -->
+  <div id="page-order" class="page">
+    <div class="two-col">
+      <div>
+        <h2 style="margin-bottom:16px">Pilih Menu</h2>
+        <select id="filter-restaurant" onchange="filterMenuByRestaurant()" style="margin-bottom:12px">
+          <option value="">-- Semua Restoran --</option>
+        </select>
+        <div id="order-menus-list" class="grid" style="grid-template-columns:1fr;"></div>
+      </div>
+      <div>
+        <div class="form-box">
+          <h2>🛒 Keranjang & Form Pesan</h2>
+          <div id="cart-items"><p style="color:#aaa;font-size:.9rem">Belum ada item ditambahkan</p></div>
+          <div class="total" id="cart-total"></div>
+          <hr style="margin:16px 0">
+          <label>Nama Pelanggan</label>
+          <input type="text" id="customer_name" placeholder="Budi Santoso" />
+          <label>Nomor HP</label>
+          <input type="text" id="customer_phone" placeholder="08123456789" />
+          <label>Alamat Pengiriman</label>
+          <textarea id="customer_address" placeholder="Jl. Kebon Jeruk No. 5, Jakarta"></textarea>
+          <div id="order-alert"></div>
+          <button class="btn-primary" onclick="submitOrder()">🚀 Buat Pesanan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ORDERS ── -->
+  <div id="page-orders" class="page">
+    <div class="section-header">
+      <h2>Daftar Pesanan</h2>
+      <button class="btn-refresh" onclick="loadOrders()">🔄 Refresh</button>
+    </div>
+    <p style="color:#888;font-size:.88rem;margin-bottom:16px">Data dari Order Service (port 3002) via API Gateway (port 3000)</p>
+    <div id="orders-list"><div class="loading">Memuat data...</div></div>
+  </div>
+
+</div>
+
+<script>
+const GATEWAY = 'http://localhost:3000/api';
+
+// ── Cart state ─────────────────────────────────────────────────────────────
+let cart = [];
+let selectedRestaurantId = null;
+
+// ── Page navigation ────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.tab')[['restaurants','menus','order','orders'].indexOf(name)].classList.add('active');
+  if (name === 'restaurants') loadRestaurants();
+  if (name === 'menus')       loadMenus();
+  if (name === 'order')       loadOrderPage();
+  if (name === 'orders')      loadOrders();
+}
+
+// ── Restaurants ────────────────────────────────────────────────────────────
+async function loadRestaurants() {
+  const el = document.getElementById('restaurants-list');
+  el.innerHTML = '<div class="loading">Memuat...</div>';
+  try {
+    const res = await fetch(`${GATEWAY}/restaurants`);
+    const json = await res.json();
+    if (!json.data.length) { el.innerHTML = '<p>Tidak ada restoran.</p>'; return; }
+    el.innerHTML = json.data.map(r => `
+      <div class="card">
+        <h3>${r.name}</h3>
+        <span class="badge ${r.is_open ? 'open' : ''}">${r.is_open ? '🟢 Buka' : '🔴 Tutup'}</span>
+        <p>📍 ${r.address}</p>
+        <p>📞 ${r.phone || '-'}</p>
+        <p>🍽️ ${r.category || '-'}</p>
+        <button onclick="showMenuOf(${r.id}, '${r.name}')">Lihat Menu</button>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="alert error">❌ Gagal memuat: ${e.message}. Pastikan API Gateway & Restaurant Service berjalan.</div>`;
+  }
+}
+
+function showMenuOf(id, name) {
+  showPage('menus');
+  loadMenus(id);
+}
+
+// ── Menus ──────────────────────────────────────────────────────────────────
+async function loadMenus(restaurantId = null) {
+  const el = document.getElementById('menus-list');
+  el.innerHTML = '<div class="loading">Memuat...</div>';
+  try {
+    const url = restaurantId ? `${GATEWAY}/menus?restaurant_id=${restaurantId}` : `${GATEWAY}/menus`;
+    const res = await fetch(url);
+    const json = await res.json();
+    el.innerHTML = json.data.map(m => `
+      <div class="card">
+        <h3>${m.name}</h3>
+        <span class="badge">${m.category || 'Umum'}</span>
+        <p>${m.description || '-'}</p>
+        <p style="font-size:.8rem;color:#999">🏪 ${m.restaurant_name}</p>
+        <p class="price">Rp ${Number(m.price).toLocaleString('id-ID')}</p>
+      </div>`).join('') || '<p>Tidak ada menu.</p>';
+  } catch(e) {
+    el.innerHTML = `<div class="alert error">❌ Gagal memuat menu.</div>`;
+  }
+}
+
+// ── Order page ─────────────────────────────────────────────────────────────
+async function loadOrderPage() {
+  // Populate restaurant filter
+  try {
+    const res = await fetch(`${GATEWAY}/restaurants`);
+    const json = await res.json();
+    const sel = document.getElementById('filter-restaurant');
+    sel.innerHTML = '<option value="">-- Semua Restoran --</option>' +
+      json.data.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+  } catch(e) {}
+  loadOrderMenus();
+}
+
+async function loadOrderMenus(restaurantId = null) {
+  const el = document.getElementById('order-menus-list');
+  el.innerHTML = '<div class="loading">Memuat menu...</div>';
+  try {
+    const url = restaurantId ? `${GATEWAY}/menus?restaurant_id=${restaurantId}` : `${GATEWAY}/menus`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const available = json.data.filter(m => m.is_available);
+    el.innerHTML = available.map(m => `
+      <div class="card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <h3>${m.name}</h3>
+            <p style="font-size:.8rem;color:#999">🏪 ${m.restaurant_name}</p>
+            <p class="price" style="margin-top:4px">Rp ${Number(m.price).toLocaleString('id-ID')}</p>
+          </div>
+          <button style="width:auto;padding:8px 16px;margin-top:0" onclick="addToCart(${m.id}, '${m.name}', ${m.price}, ${m.restaurant_id})">+ Tambah</button>
+        </div>
+      </div>`).join('') || '<p>Tidak ada menu tersedia.</p>';
+  } catch(e) {
+    el.innerHTML = `<div class="alert error">❌ Gagal memuat menu.</div>`;
+  }
+}
+
+function filterMenuByRestaurant() {
+  const id = document.getElementById('filter-restaurant').value;
+  loadOrderMenus(id || null);
+}
+
+function addToCart(menuId, menuName, price, restaurantId) {
+  if (selectedRestaurantId && selectedRestaurantId !== restaurantId) {
+    alert('Hanya bisa pesan dari 1 restoran yang sama!');
+    return;
+  }
+  selectedRestaurantId = restaurantId;
+  const existing = cart.find(i => i.menu_id === menuId);
+  if (existing) existing.quantity++;
+  else cart.push({ menu_id: menuId, name: menuName, price, quantity: 1, restaurant_id: restaurantId });
+  renderCart();
+}
+
+function removeFromCart(menuId) {
+  cart = cart.filter(i => i.menu_id !== menuId);
+  if (!cart.length) selectedRestaurantId = null;
+  renderCart();
+}
+
+function renderCart() {
+  const el = document.getElementById('cart-items');
+  const totalEl = document.getElementById('cart-total');
+  if (!cart.length) {
+    el.innerHTML = '<p style="color:#aaa;font-size:.9rem">Belum ada item</p>';
+    totalEl.innerHTML = '';
+    return;
+  }
+  el.innerHTML = cart.map(i => `
+    <div class="cart-item">
+      <span>${i.name} x${i.quantity}</span>
+      <span>Rp ${(i.price * i.quantity).toLocaleString('id-ID')} <button onclick="removeFromCart(${i.menu_id})">✕</button></span>
+    </div>`).join('');
+  const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  totalEl.innerHTML = `Total: Rp ${total.toLocaleString('id-ID')}`;
+}
+
+async function submitOrder() {
+  const name    = document.getElementById('customer_name').value.trim();
+  const phone   = document.getElementById('customer_phone').value.trim();
+  const address = document.getElementById('customer_address').value.trim();
+  const alertEl = document.getElementById('order-alert');
+
+  if (!name || !phone || !address) { alertEl.innerHTML = '<div class="alert error">Isi semua data diri!</div>'; return; }
+  if (!cart.length) { alertEl.innerHTML = '<div class="alert error">Keranjang masih kosong!</div>'; return; }
+
+  const body = {
+    customer_name: name, customer_phone: phone, customer_address: address,
+    restaurant_id: selectedRestaurantId,
+    items: cart.map(i => ({ menu_id: i.menu_id, quantity: i.quantity }))
+  };
+
+  try {
+    alertEl.innerHTML = '<div class="alert">Memproses pesanan...</div>';
+    const res = await fetch(`${GATEWAY}/orders`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (res.ok) {
+      alertEl.innerHTML = `<div class="alert success">✅ ${json.message} (Order ID: #${json.data.order_id})</div>`;
+      cart = []; selectedRestaurantId = null; renderCart();
+      document.getElementById('customer_name').value = '';
+      document.getElementById('customer_phone').value = '';
+      document.getElementById('customer_address').value = '';
+    } else {
+      alertEl.innerHTML = `<div class="alert error">❌ ${json.message}</div>`;
+    }
+  } catch(e) {
+    alertEl.innerHTML = `<div class="alert error">❌ Gagal konek ke server. Pastikan semua service berjalan.</div>`;
+  }
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────────
+async function loadOrders() {
+  const el = document.getElementById('orders-list');
+  el.innerHTML = '<div class="loading">Memuat pesanan...</div>';
+  try {
+    const res = await fetch(`${GATEWAY}/orders`);
+    const json = await res.json();
+    if (!json.data.length) { el.innerHTML = '<p>Belum ada pesanan.</p>'; return; }
+    el.innerHTML = json.data.map(o => `
+      <div class="order-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h4>#${o.id} — ${o.customer_name}</h4>
+          <span class="status-badge status-${o.status}">${o.status.toUpperCase()}</span>
+        </div>
+        <p>🏪 ${o.restaurant_name}</p>
+        <p>📍 ${o.customer_address}</p>
+        <p>🍽️ ${o.items_summary || '-'}</p>
+        <p style="font-weight:700;color:#e74c3c;margin-top:8px">Total: Rp ${Number(o.total_price).toLocaleString('id-ID')}</p>
+        <p style="font-size:.78rem;color:#aaa">📅 ${new Date(o.created_at).toLocaleString('id-ID')}</p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button onclick="updateStatus(${o.id},'confirmed')" style="padding:6px 12px;background:#1565c0;color:white;border:none;border-radius:6px;cursor:pointer;font-size:.82rem">✅ Konfirmasi</button>
+          <button onclick="updateStatus(${o.id},'preparing')" style="padding:6px 12px;background:#6a1b9a;color:white;border:none;border-radius:6px;cursor:pointer;font-size:.82rem">👨‍🍳 Memasak</button>
+          <button onclick="updateStatus(${o.id},'delivered')" style="padding:6px 12px;background:#2e7d32;color:white;border:none;border-radius:6px;cursor:pointer;font-size:.82rem">🚴 Dikirim</button>
+          <button onclick="updateStatus(${o.id},'cancelled')" style="padding:6px 12px;background:#b71c1c;color:white;border:none;border-radius:6px;cursor:pointer;font-size:.82rem">❌ Batalkan</button>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="alert error">❌ Gagal memuat pesanan. Pastikan Order Service berjalan.</div>`;
+  }
+}
+
+async function updateStatus(id, status) {
+  try {
+    const res = await fetch(`${GATEWAY}/orders/${id}/status`, {
+      method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status })
+    });
+    if (res.ok) loadOrders();
+    else alert('Gagal update status');
+  } catch(e) { alert('Gagal konek ke server'); }
+}
+
+// Init
+loadRestaurants();
+</script>
+</body>
+</html>
